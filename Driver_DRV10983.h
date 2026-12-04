@@ -1,0 +1,4 @@
+#ifndef DRIVER_DRV10983_H
+#define DRIVER_DRV10983_H
+
+#endif /* DRIVER_DRV10983_H */
