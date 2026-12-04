@@ -64,25 +64,21 @@
 #include "main.h"
 #include "tim.h"
 #include <stdint.h>
+#include <stdio.h>
+
+#include "i2c.h"
+#include "stm32l0xx_hal_i2c.h"
+#include "stm32l0xx_hal_i2c_ex.h"
+
+drv10983 drv10983_dev = {0};
 
 #if PWM_ENABLE
 
-/**
- * @brief  Initializes PWM output on PA15 (TIM2_CH1) for DRV10983 speed control
- * @note   Requires MX_TIM2_Init() to be called first
- * @retval None
- */
 void PWM_Init(void)
 {
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
 }
 
-/**
- * @brief  Sets motor speed via PWM duty cycle
- * @param  duty_percent: Duty cycle percentage (0-100%)
- * @note   Clamped to 100% maximum
- * @retval None
- */
 void PWM_Set_DutyCycle(uint8_t duty_percent)
 {
     if (duty_percent > 100) duty_percent = 100;
@@ -97,15 +93,47 @@ void PWM_Set_DutyCycle(uint8_t duty_percent)
 
 #if I2C_ENABLE
 
-/**
- * @brief  Reads motor speed from DRV10983 via I2C
- * @note   Reads MOTOR_SPEED register (0x01)
- * @retval Motor speed value (RPM or ticks depending on configuration)
- */
-uint16_t I2C_Read_SPEED(void)
+DRV10983_Status_t I2C_DRV_Init(I2C_HandleTypeDef *I2Cx)
 {
+    uint8_t check;
 
-    return 0;
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx, DRV10983_ADDR, DEVICE_ID, 1, &check, 1, I2C_TIMEOUT);
+    if (status == HAL_OK)
+    {
+        #if DEBUG
+                printf("Driver Trouvee\r\n");
+        #endif
+        return true;
+    }
+    else
+    {
+        #if DEBUG
+                printf("Driver Introuvable\r\n");
+        #endif
+        return false;
+    }
+}
+
+
+DRV10983_Status_t I2C_Read_SPEED(void)
+{
+    uint16_t value;
+    HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        MOTOR_SPEED,
+        I2C_MEMADD_SIZE_16BIT,
+        &value,
+        1,
+        100
+    );
+
+    //stock la valeur dans la structure
+
+    #if DEBUG
+        printf("Speed : %i\r\n", value);
+    #endif
+    return value;
 }
 
 #endif /* I2C_ENABLE */

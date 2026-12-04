@@ -1,5 +1,6 @@
 #ifndef DRIVER_DRV10983_H
 #define DRIVER_DRV10983_H
+#include <stdbool.h>
 
 #endif /* DRIVER_DRV10983_H */
 
@@ -33,7 +34,9 @@
  *100 -> 3,5 %
 */
 
-#define WHO_I_AM 0x52 //7 bit << 1 ecriture
+#define DRV10983_ADDR 0x52 //7 bit << 1 ecriture
+#define I2C_TIMEOUT 100
+
 #define Freq_PWM 20000 //0,1kHz à 100kHz
 
 #define PWM_ENABLE true
@@ -74,22 +77,55 @@ typedef struct
 {
  uint16_t SPEED;
  uint16_t PERIOD;
-} drv10983;
+} drv10983_data_t;
 
+typedef enum {
+ DRV10983_OK       = 0x00,
+ DRV10983_ERROR    = 0x01,
+ DRV10983_BUSY     = 0x02,
+ DRV10983_TIMEOUT  = 0x03
+} DRV10983_Status_t;
+
+extern drv10983_data_t drv10983_dev;
 
 #if PWM_ENABLE
 
- /* Initialisation du signal PWM */
- void PWM_Init(void);
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+ DRV10983_Status_t PWM_Init(void);
 
- /* Set la vitesse du moteur (%) */
- void PWM_Set_DutyCycle(uint8_t duty_percent);
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+ DRV10983_Status_t PWM_Set_DutyCycle(uint8_t duty_percent);
 
 #endif
 
 #if I2C_ENABLE
 
- /* Lecture de la vitesse des moteurs */
- uint16_t I2C_Read_SPEED(void);
+/**
+ * @brief  Check I2C sensor and write parameters
+ * @note   Check register DRV10983_ADDR (0x52)
+ */
+ DRV10983_Status_t I2C_DRV_Init();
+
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+ DRV10983_Status_t I2C_Read_SPEED();
+
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+ DRV10983_Status_t I2C_Read_PERIOD();
 
 #endif
