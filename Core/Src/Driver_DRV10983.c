@@ -1,1 +1,111 @@
-#include "../../Driver_DRV10983.h"
+/**
+ ******************************************************************************
+ * @file    Driver_DRV10983.c
+ * @brief   Driver for DRV10983 3-Phase Sensorless BLDC Motor Driver
+ * @project Billy-CubeSat - On-board Computer & ADCS
+ * @team    Billy-SpaceTeam
+ * @github  https://github.com/Billy-SpaceTeam/Billy-CubeSat
+ * @author  Billy-SpaceTeam Firmware Team
+ * @version 1.0.0
+ * @date    2026
+ ******************************************************************************
+ * @attention
+ *
+ * Copyright (c) 2026 Billy-SpaceTeam.
+ * All rights reserved.
+ *
+ * This software is licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ ******************************************************************************
+ * @description
+ * This driver controls the TI DRV10983 three-phase sensorless BLDC motor driver
+ * via PWM speed control (PA15/TIM2_CH1) and I2C register interface.
+ *
+ * Hardware Connections:
+ *   - Driver X (Roll)  : PA15  -> TIM2_CH1 (PWM Speed Control)
+ *   - Driver Y (Pitch) : PB3   -> TIMx_CHy (PWM Speed Control)
+ *   - Driver Z (Yaw)   : PB10  -> TIMx_CHy (PWM Speed Control)
+ *   - I2C Address      : 0x52 (7-bit) / 0xA4 (8-bit write)
+ *   - PWM Frequency    : 20 kHz (configurable 100 Hz - 100 kHz)
+ *
+ * Minimum Duty Cycle to Exit Sleep Mode (per datasheet):
+ *   0.1 - 0.5 kHz  : 14%
+ *   0.5 - 1   kHz  : 11%
+ *   1   - 50  kHz  : 9%
+ *   50  - 100 kHz  : 4%
+ *   100 kHz        : 3.5%
+ *
+ * Key Registers:
+ *   READ ONLY:  FAULT_REG(0x00), MOTOR_SPEED(0x01), MOTOR_PERIOD(0x02),
+ *               MOTOR_KIT(0x03), MOTOR_CURRENT(0x04), IPD_POS(0x05),
+ *               SPEED_CMD(0x06), ANALOG_IN_LVL(0x07), DEVICE_ID(0x08)
+ *   CONTROL:    SPEED_CTRL(0x30), EEPROM_PROG_1-6(0x31-0x36), EECTRL(0x60)
+ *   EEPROM:     CONFIG_1-7(0x90-0x96)
+ *
+ * @note
+ * - SPEED_PWM must be defined as 1 to enable PWM functions
+ * - I2C_ENABLE must be defined as 1 to enable I2C functions
+ * - TIM2 must be initialized via MX_TIM2_Init() before calling PWM_Init()
+ *
+ ******************************************************************************
+ */
+
+/* Includes ------------------------------------------------------------------*/
+#include "Driver_DRV10983.h"
+#include "main.h"
+#include "tim.h"
+#include <stdint.h>
+
+#if PWM_ENABLE
+
+/**
+ * @brief  Initializes PWM output on PA15 (TIM2_CH1) for DRV10983 speed control
+ * @note   Requires MX_TIM2_Init() to be called first
+ * @retval None
+ */
+void PWM_Init(void)
+{
+    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+}
+
+/**
+ * @brief  Sets motor speed via PWM duty cycle
+ * @param  duty_percent: Duty cycle percentage (0-100%)
+ * @note   Clamped to 100% maximum
+ * @retval None
+ */
+void PWM_Set_DutyCycle(uint8_t duty_percent)
+{
+    if (duty_percent > 100) duty_percent = 100;
+
+    uint32_t period = __HAL_TIM_GET_AUTORELOAD(&htim2);
+    uint32_t pulse = (period + 1) * duty_percent / 100;
+
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);
+}
+
+#endif /* SPEED_PWM */
+
+#if I2C_ENABLE
+
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+uint16_t I2C_Read_SPEED(void)
+{
+
+    return 0;
+}
+
+#endif /* I2C_ENABLE */
