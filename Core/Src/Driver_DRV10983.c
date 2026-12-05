@@ -5,7 +5,7 @@
  * @project Billy-CubeSat - On-board Computer & ADCS
  * @team    Billy-SpaceTeam
  * @github  https://github.com/Billy-SpaceTeam/Billy-CubeSat
- * @author  Billy-SpaceTeam Firmware Team
+ * @author  Billy-SpaceTeam Team
  * @version 1.0.0
  * @date    2026
  ******************************************************************************
@@ -70,14 +70,8 @@
 #include "stm32l0xx_hal_i2c.h"
 #include "stm32l0xx_hal_i2c_ex.h"
 
-drv10983 drv10983_dev = {0};
+drv10983_data_t drv10983;
 
-#if PWM_ENABLE
-
-void PWM_Init(void)
-{
-    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
-}
 
 void PWM_Set_DutyCycle(uint8_t duty_percent)
 {
@@ -89,51 +83,99 @@ void PWM_Set_DutyCycle(uint8_t duty_percent)
     __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);
 }
 
-#endif /* SPEED_PWM */
-
-#if I2C_ENABLE
-
-DRV10983_Status_t I2C_DRV_Init(I2C_HandleTypeDef *I2Cx)
+DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
 {
-    uint8_t check;
-
-    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx, DRV10983_ADDR, DEVICE_ID, 1, &check, 1, I2C_TIMEOUT);
-    if (status == HAL_OK)
-    {
-        #if DEBUG
-                printf("Driver Trouvee\r\n");
-        #endif
-        return true;
-    }
-    else
-    {
-        #if DEBUG
-                printf("Driver Introuvable\r\n");
-        #endif
-        return false;
-    }
-}
-
-
-DRV10983_Status_t I2C_Read_SPEED(void)
-{
-    uint16_t value;
-    HAL_I2C_Mem_Read(
-        &hi2c1,
-        (DRV10983_ADDR << 1),
-        MOTOR_SPEED,
-        I2C_MEMADD_SIZE_16BIT,
-        &value,
-        1,
-        100
-    );
-
-    //stock la valeur dans la structure
-
-    #if DEBUG
-        printf("Speed : %i\r\n", value);
+    #if PWM_ENABLE
+        HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
     #endif
-    return value;
+
+    #if I2C_ENABLE
+
+        uint8_t check;
+
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx, DRV10983_ADDR, DEVICE_ID, 1, &check, 1, I2C_TIMEOUT);
+        if (status == HAL_OK)
+        {
+            #if DEBUG
+                    printf("Driver Trouvee\r\n");
+            #endif
+            return true;
+        }
+        else
+        {
+            #if DEBUG
+                    printf("Driver Introuvable\r\n");
+            #endif
+            return false;
+        }
+#endif
 }
 
-#endif /* I2C_ENABLE */
+
+DRV10983_Status_t DRV_Read_SPEED(void)
+{
+    #if PWM_ENABLE
+        //fct pour lire le pwm
+    #endif
+
+    #if I2C_ENABLE
+        uint16_t value;
+        HAL_I2C_Mem_Read(
+            &hi2c1,
+            (DRV10983_ADDR << 1),
+            MOTOR_SPEED,
+            I2C_MEMADD_SIZE_16BIT,
+            &value,
+            1,
+            I2C_TIMEOUT
+        );
+
+        //stock la valeur dans la structure
+        drv10983.SPEED = value;
+    #endif
+}
+
+DRV10983_Status_t DRV_Read_PERIOD()
+{
+    #if PWM_ENABLE
+
+    #endif
+
+    #if I2C_ENABLE
+        uint16_t value;
+        HAL_I2C_Mem_Read(
+            &hi2c1,
+            (DRV10983_ADDR << 1),
+            MOTOR_PERIOD,
+            I2C_MEMADD_SIZE_16BIT,
+            &value,
+            1,
+            I2C_TIMEOUT
+        );
+
+        //stock la valeur dans la structure
+        drv10983.PERIOD = value * 10;
+    #endif
+}
+
+DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
+{
+    #if PWM_ENABLE
+    #endif
+
+    #if I2C_ENABLE
+
+        uint16_t value = speed;
+
+        HAL_I2C_Mem_Write(
+            &hi2c1,
+            (DRV10983_ADDR << 1),
+            SPEED_CTRL,
+            I2C_MEMADD_SIZE_8BIT,
+            &value,
+            1,
+            I2C_TIMEOUT
+        );
+    #endif
+
+}

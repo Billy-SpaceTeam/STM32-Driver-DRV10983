@@ -39,9 +39,9 @@
 
 #define Freq_PWM 20000 //0,1kHz à 100kHz
 
-#define PWM_ENABLE true
+#define PWM_ENABLE false
+#define ANALOG_ENABLE false
 #define I2C_ENABLE true
-#define DEBUG false
 
 /* READ ONLY */
 #define FAULT_REG 0x00
@@ -77,6 +77,13 @@ typedef struct
 {
  uint16_t SPEED;
  uint16_t PERIOD;
+ uint16_t MOTOR_KT;
+ uint16_t CURRENT;
+ uint16_t IPD_POSITION;
+ uint16_t SUPPLY_VOLTAGE;
+ uint16_t ANALOG_IN_LVL;
+ uint16_t SPEED_CMD;
+ uint16_t SPEED_CMD_BUFFER;
 } drv10983_data_t;
 
 typedef enum {
@@ -88,44 +95,37 @@ typedef enum {
 
 extern drv10983_data_t drv10983_dev;
 
-#if PWM_ENABLE
-
-/**
- * @brief  Reads motor speed from DRV10983 via I2C
- * @note   Reads MOTOR_SPEED register (0x01)
- * @retval Motor speed value (RPM or ticks depending on configuration)
- */
- DRV10983_Status_t PWM_Init(void);
-
-/**
- * @brief  Reads motor speed from DRV10983 via I2C
- * @note   Reads MOTOR_SPEED register (0x01)
- * @retval Motor speed value (RPM or ticks depending on configuration)
- */
- DRV10983_Status_t PWM_Set_DutyCycle(uint8_t duty_percent);
-
-#endif
-
-#if I2C_ENABLE
-
 /**
  * @brief  Check I2C sensor and write parameters
  * @note   Check register DRV10983_ADDR (0x52)
  */
- DRV10983_Status_t I2C_DRV_Init();
+DRV10983_Status_t DRV_Init();
 
 /**
  * @brief  Reads motor speed from DRV10983 via I2C
  * @note   Reads MOTOR_SPEED register (0x01)
  * @retval Motor speed value (RPM or ticks depending on configuration)
  */
- DRV10983_Status_t I2C_Read_SPEED();
+DRV10983_Status_t DRV_Read_SPEED();
 
 /**
  * @brief  Reads motor speed from DRV10983 via I2C
  * @note   Reads MOTOR_SPEED register (0x01)
  * @retval Motor speed value (RPM or ticks depending on configuration)
  */
- DRV10983_Status_t I2C_Read_PERIOD();
+DRV10983_Status_t DRV_Read_PERIOD(); //us *10
+
+/**
+ * @brief  Reads motor speed from DRV10983 via I2C
+ * @note   Reads MOTOR_SPEED register (0x01)
+ * @retval Motor speed value (RPM or ticks depending on configuration)
+ */
+DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed);
+
+#if PWM_ENABLE
+
+#endif
+
+#if I2C_ENABLE
 
 #endif
