@@ -71,6 +71,7 @@
 #include "stm32l0xx_hal_i2c_ex.h"
 
 drv10983_data_t drv10983;
+drv10983_fault_t drv10983_fault;
 
 
 void PWM_Set_DutyCycle(uint8_t duty_percent)
@@ -119,14 +120,14 @@ DRV10983_Status_t DRV_Read_SPEED(void)
     #endif
 
     #if I2C_ENABLE
-        uint16_t value;
+        uint8_t value[2];
         HAL_I2C_Mem_Read(
             &hi2c1,
             (DRV10983_ADDR << 1),
             MOTOR_SPEED,
             I2C_MEMADD_SIZE_16BIT,
             &value,
-            1,
+            2,
             I2C_TIMEOUT
         );
 
@@ -164,7 +165,6 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
     #endif
 
     #if I2C_ENABLE
-
         uint16_t value = speed;
 
         HAL_I2C_Mem_Write(
@@ -179,3 +179,35 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
     #endif
 
 }
+
+#if I2C_ENABLE
+
+DRV10983_Status_t DRV_I2C_FAULT()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        FAULT_REG,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+
+    if (status != HAL_OK)
+    {
+        return DRV10983_ERROR;
+    }
+
+    // Reconstitue le 16 bits (little endian : value[0] = LSB)
+    drv10983_fault.raw = (uint16_t)value[0] | ((uint16_t)value[1] << 8);
+
+    // Acces bit a bit via l'union :
+    // drv10983_fault.b.N_DOC, .N_FET_OC, .N_IPD, .N_OTS,
+    // .N_OL, .N_SNK, .N_SRC, .N_UV
+    return DRV10983_OK;
+}
+
+#endif
