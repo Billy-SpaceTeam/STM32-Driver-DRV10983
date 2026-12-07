@@ -87,28 +87,27 @@ void PWM_Set_DutyCycle(uint8_t duty_percent)
 DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
 {
     #if PWM_ENABLE
-        HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+        HAL_StatusTypeDef status = HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+        return status;
     #endif
+
 
     #if I2C_ENABLE
 
-        uint8_t check;
+        uint8_t check[2];
 
-        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx, DRV10983_ADDR, DEVICE_ID, 1, &check, 1, I2C_TIMEOUT);
-        if (status == HAL_OK)
-        {
-            #if DEBUG
-                    printf("Driver Trouvee\r\n");
-            #endif
-            return true;
-        }
-        else
-        {
-            #if DEBUG
-                    printf("Driver Introuvable\r\n");
-            #endif
-            return false;
-        }
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx,
+            (DRV10983_ADDR << 1),
+            DEVICE_ID,
+            I2C_MEMADD_SIZE_8BIT,
+            check,
+            2,
+            I2C_TIMEOUT
+            );
+        drv10983.ID = check[0];
+        drv10983.REVISION_ID = check[1];
+
+        return status;
 #endif
 }
 
@@ -120,8 +119,8 @@ DRV10983_Status_t DRV_Read_SPEED(void)
     #endif
 
     #if I2C_ENABLE
-        uint8_t value[2];
-        HAL_I2C_Mem_Read(
+        uint8_t value;
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
             &hi2c1,
             (DRV10983_ADDR << 1),
             MOTOR_SPEED,
@@ -133,6 +132,7 @@ DRV10983_Status_t DRV_Read_SPEED(void)
 
         //stock la valeur dans la structure
         drv10983.SPEED = value;
+        return status;
     #endif
 }
 
@@ -143,8 +143,8 @@ DRV10983_Status_t DRV_Read_PERIOD()
     #endif
 
     #if I2C_ENABLE
-        uint16_t value;
-        HAL_I2C_Mem_Read(
+        uint8_t value;
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
             &hi2c1,
             (DRV10983_ADDR << 1),
             MOTOR_PERIOD,
@@ -156,6 +156,7 @@ DRV10983_Status_t DRV_Read_PERIOD()
 
         //stock la valeur dans la structure
         drv10983.PERIOD = value * 10;
+        return status;
     #endif
 }
 
@@ -165,9 +166,9 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
     #endif
 
     #if I2C_ENABLE
-        uint16_t value = speed;
+        uint8_t value = speed;
 
-        HAL_I2C_Mem_Write(
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Write(
             &hi2c1,
             (DRV10983_ADDR << 1),
             SPEED_CTRL,
@@ -176,13 +177,14 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
             1,
             I2C_TIMEOUT
         );
+        return status;
     #endif
 
 }
 
 #if I2C_ENABLE
 
-DRV10983_Status_t DRV_I2C_FAULT()
+uint16_t DRV_I2C_FAULT(void)
 {
     uint8_t value[2] = {0};
 
@@ -198,16 +200,11 @@ DRV10983_Status_t DRV_I2C_FAULT()
 
     if (status != HAL_OK)
     {
-        return DRV10983_ERROR;
+        return 0; // erreur de lecture -> aucun fault remonté
     }
 
     // Reconstitue le 16 bits (little endian : value[0] = LSB)
-    drv10983_fault.raw = (uint16_t)value[0] | ((uint16_t)value[1] << 8);
-
-    // Acces bit a bit via l'union :
-    // drv10983_fault.b.N_DOC, .N_FET_OC, .N_IPD, .N_OTS,
-    // .N_OL, .N_SNK, .N_SRC, .N_UV
-    return DRV10983_OK;
+    return (uint16_t)value[0] | ((uint16_t)value[1] << 8);
 }
 
 #endif
