@@ -74,6 +74,13 @@ drv10983_data_t drv10983;
 drv10983_fault_t drv10983_fault;
 
 
+/**
+ * @brief  Sets the PWM duty cycle for motor speed control
+ * @param  duty_percent: Duty cycle percentage (0-100)
+ * @retval None
+ * @note   Uses TIM2_CH1 (PA15) for PWM output. Clamps duty_percent to 100 max.
+ *         Minimum duty cycle depends on PWM frequency to exit sleep mode.
+ */
 void PWM_Set_DutyCycle(uint8_t duty_percent)
 {
     if (duty_percent > 100) duty_percent = 100;
@@ -84,7 +91,15 @@ void PWM_Set_DutyCycle(uint8_t duty_percent)
     __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);
 }
 
-DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
+/**
+ * @brief  Initializes the DRV10983 motor driver
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Performs both PWM and I2C initialization based on compile-time flags.
+ *         PWM: Starts TIM2_CH1 PWM output.
+ *         I2C: Reads DEVICE_ID register (0x08) to verify communication.
+ */
+DRV10983_Status_t DRV_Init()
 {
     #if PWM_ENABLE
         HAL_StatusTypeDef status = HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
@@ -96,7 +111,7 @@ DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
 
         uint8_t check[2];
 
-        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(I2Cx,
+        HAL_StatusTypeDef status = HAL_I2C_Mem_Read(&hi2c1,
             (DRV10983_ADDR << 1),
             DEVICE_ID,
             I2C_MEMADD_SIZE_8BIT,
@@ -108,10 +123,16 @@ DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
         drv10983.REVISION_ID = check[1];
 
         return status;
-#endif
+    #endif
 }
 
 
+/**
+ * @brief  Reads the motor speed from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads MOTOR_SPEED register (0x01). Result stored in drv10983.SPEED.
+ *         Speed value is in RPM or internal ticks depending on configuration.
+ */
 DRV10983_Status_t DRV_Read_SPEED(void)
 {
     #if PWM_ENABLE
@@ -119,23 +140,27 @@ DRV10983_Status_t DRV_Read_SPEED(void)
     #endif
 
     #if I2C_ENABLE
-        uint8_t value;
+        uint8_t value[2];
         HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
             &hi2c1,
             (DRV10983_ADDR << 1),
             MOTOR_SPEED,
-            I2C_MEMADD_SIZE_16BIT,
-            &value,
+            I2C_MEMADD_SIZE_8BIT,
+            value,
             2,
             I2C_TIMEOUT
         );
-
-        //stock la valeur dans la structure
-        drv10983.SPEED = value;
+        drv10983.SPEED = value[0] | value[1] << 8;
         return status;
     #endif
 }
 
+/**
+ * @brief  Reads the motor electrical period from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads MOTOR_PERIOD register (0x02). Result stored in drv10983.PERIOD.
+ *         Period value is multiplied by 10 (microseconds * 10).
+ */
 DRV10983_Status_t DRV_Read_PERIOD()
 {
     #if PWM_ENABLE
@@ -160,6 +185,13 @@ DRV10983_Status_t DRV_Read_PERIOD()
     #endif
 }
 
+/**
+ * @brief  Sets the motor speed command via I2C
+ * @param  speed: Target speed value (RPM)
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Writes to SPEED_CTRL register (0x30). Requires OVER_RIDE_SPEED bit
+ *         to be set in EEPROM for I2C speed control to take effect.
+ */
 DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
 {
     #if PWM_ENABLE
@@ -184,6 +216,13 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed)
 
 #if I2C_ENABLE
 
+/**
+ * @brief  Reads the fault register from DRV10983 via I2C
+ * @retval uint16_t: 16-bit fault mask (0 = no faults)
+ * @note   Reads FAULT_REG register (0x00). Returns combined fault bits.
+ *         Check specific faults using masks (OVER_TEMP, TEMP_WARNING, VCC_OV, etc.).
+ *         Example: if (faults & OVER_TEMP) { ... }
+ */
 uint16_t DRV_I2C_FAULT(void)
 {
     uint8_t value[2] = {0};
@@ -205,6 +244,165 @@ uint16_t DRV_I2C_FAULT(void)
 
     // Reconstitue le 16 bits (little endian : value[0] = LSB)
     return (uint16_t)value[0] | ((uint16_t)value[1] << 8);
+}
+
+/**
+ * @brief  Reads the motor torque constant (Kt) from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads MOTOR_KIT register (0x03). Result stored in drv10983_dev.KT.
+ *         Kt value is in internal units (mV/(rad/s) or similar).
+ */
+DRV10983_Status_t DRV_Read_Kt()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        MOTOR_KIT,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+    drv10983_dev.KT = (uint16_t)value[0] | ((uint16_t)value[1] << 8);
+    return status;
+}
+
+/**
+ * @brief  Reads the motor current from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads MOTO_CURRENT register (0x04). Result stored in drv10983_dev.CURRENT.
+ *         Current value is in internal units (mA or similar).
+ */
+DRV10983_Status_t DRV_Read_Current()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        MOTO_CURRENT,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+    drv10983_dev.CURRENT = (uint16_t)value[0] | ((uint16_t)value[1] << 8);
+    return status;
+}
+
+/**
+ * @brief  Reads the IPD position and supply voltage from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads IPD_POS register (0x05). Result stored in drv10983_dev.IPD_POSITION
+ *         and drv10983_dev.SUPPLY_VOLTAGE. IPD = Initial Position Detection.
+ */
+DRV10983_Status_t DRV_Read_IPD()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        IPD_POS,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+    drv10983_dev.IPD_POSITION = (uint8_t)value[0];
+    drv10983_dev.SUPPLY_VOLTAGE = (uint8_t)value[1];
+    return status;
+}
+
+/**
+ * @brief  Reads the commanded speed from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads ANALOG_IN_LVL register (0x07). Result stored in drv10983_dev.CMD_SPEED
+ *         and drv10983_dev.CMD_SPEED_BUFFER. This register contains the speed command buffer value.
+ */
+DRV10983_Status_t DRV_Read_Cmd_Speed()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        ANALOG_IN_LVL,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+    drv10983_dev.CMD_SPEED = (uint8_t)value[0];
+    drv10983_dev.CMD_SPEED_BUFFER = (uint8_t)value[1];
+    return status;
+}
+
+/**
+ * @brief  Reads the analog input level from DRV10983 via I2C
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Reads ANALOG_IN_LVL register (0x07). Result stored in drv10983_dev.ANALOG_LVL.
+ *         This is an alias for DRV_Read_Cmd_Speed() - reads the same register.
+ */
+DRV10983_Status_t DRV_Read_Analog_Lvl()
+{
+    uint8_t value[2] = {0};
+
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        ANALOG_IN_LVL,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    );
+    drv10983_dev.ANALOG_LVL = (uint8_t)value[0] | (uint8_t)value[1] << 8;
+    return status;
+}
+
+bool DRV_Enable_EEPROM_Programming()
+{
+    uint8_t reset[2] = {DRV_RESET, DRV_RESET};
+    if (HAL_I2C_Mem_Write(
+            &hi2c1,
+            (DRV10983_ADDR << 1),
+            EEPROM_PROG_1,
+            I2C_MEMADD_SIZE_8BIT,
+            reset,
+            2,
+            I2C_TIMEOUT
+        ) != HAL_OK)
+        return false;
+
+    uint8_t key[2] = {(EEPROM_KEY >> 8), (EEPROM_KEY & 0xFF)};
+
+    if (HAL_I2C_Mem_Write(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        EEPROM_PROG_1,
+        I2C_MEMADD_SIZE_8BIT,
+        key,
+        2,
+        I2C_TIMEOUT
+    ) != HAL_OK)
+        return false;
+
+    uint8_t value[2] = {0};
+    if (HAL_I2C_Mem_Read(
+        &hi2c1,
+        (DRV10983_ADDR << 1),
+        EEPROM_PROG_2,
+        I2C_MEMADD_SIZE_8BIT,
+        value,
+        2,
+        I2C_TIMEOUT
+    ) != HAL_OK)
+        return false;
+
+    return (EE_READY_STATUS == (EE_READY_STATUS & value[0]));
 }
 
 #endif
