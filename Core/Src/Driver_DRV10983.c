@@ -537,6 +537,24 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
 
 #if PWM_ENABLE
 
+DRV10983_Status_t DRV_PWM_Init(TIM_HandleTypeDef *htim)
+{
+    HAL_StatusTypeDef status = HAL_TIM_PWM_Start (*htim, channel);
+    htim->CCR1 = 0;
+    return status;
+}
+
+DRV10983_Status_t DRV_PWM_Start(TIM_HandleTypeDef *htim)
+{
+    HAL_StatusTypeDef status =HAL_TIM_PWM_Start (*htim, channel);
+    return status;
+}
+
+DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint16_t speed)
+{
+
+}
+
 #endif
 
 #if ANALOG_ENABLE

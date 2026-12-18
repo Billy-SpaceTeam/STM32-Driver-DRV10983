@@ -56,7 +56,7 @@ static const uint16_t EEPROM_KEY = 0xC0DE;
 #define COM_ADV_MODE
 
 #define I2C_ENABLE true
-#define PWM_ENABLE false
+#define PWM_ENABLE true
 #define ANALOG_ENABLE false
 
 /****** I2C Registers ******/
@@ -250,6 +250,14 @@ extern drv10983_data_t drv10983_data;
  */
 DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx);
 
+/**
+ * @brief  Reads all DRV10983 registers via I2C
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Calls DRV_Read_SPEED, DRV_Read_PERIOD, DRV_Read_Kt, DRV_Read_Current,
+ *         DRV_Read_IPD, DRV_Read_Cmd_Speed and DRV_Read_Analog_Lvl sequentially.
+ *         Results are stored in the drv10983 data structure.
+ */
 DRV10983_Status_t DRV_Read_All(I2C_HandleTypeDef *I2Cx);
 
 /**
@@ -326,21 +334,94 @@ DRV10983_Status_t DRV_Read_Cmd_Speed(I2C_HandleTypeDef *I2Cx);
  */
 DRV10983_Status_t DRV_Read_Analog_Lvl(I2C_HandleTypeDef *I2Cx);
 
+/**
+ * @brief  Enables EEPROM programming mode on DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval bool: true if programming mode enabled, false on failure or timeout
+ * @note   Writes reset sequence and unlock key to EEPROM_PROG_1 register,
+ *         then polls EE_READY_STATUS bit in EEPROM_PROG_2 until ready or timeout.
+ */
 bool DRV_Enable_EEPROM_Programming(I2C_HandleTypeDef *I2Cx);
 
+/**
+ * @brief  Disables EEPROM programming mode on DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval bool: true if programming mode disabled, false on failure or timeout
+ * @note   Clears EE_READY_STATUS bit in EEPROM_PROG_5 register,
+ *         then polls until the bit is cleared or timeout.
+ */
 bool DRV_Disable_EEPROM_Programming(I2C_HandleTypeDef *I2Cx);
 
+/**
+ * @brief  Reads a single EEPROM register individually from DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @param  address: EEPROM register address to read
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Enables EEPROM programming, sets individual access mode, reads the
+ *         register value into drv10983_register, then disables programming.
+ */
 DRV10983_Status_t DRV_EEPROM_Individual_Read(I2C_HandleTypeDef *I2Cx, uint8_t address);
 
+/**
+ * @brief  Writes a single value to an EEPROM register individually on DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @param  address: EEPROM register address to write
+ * @param  value: 16-bit value to write to the register
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Enables EEPROM programming, writes address and value via EEPROM_PROG_3
+ *         and EEPROM_PROG_6 registers, then disables programming.
+ */
 DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t address, uint16_t value);
 
+/**
+ * @brief  Reads all EEPROM configuration registers (CONFIG_1 to CONFIG_7) from DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Enables EEPROM programming, reads CONFIG_1 through CONFIG_7 sequentially,
+ *         then disables programming.
+ */
 DRV10983_Status_t DRV_EEPROM_Mass_Read(I2C_HandleTypeDef *I2Cx);
 
+/**
+ * @brief  Writes all EEPROM configuration registers (CONFIG_1 to CONFIG_7) to DRV10983
+ * @param  I2Cx: Pointer to I2C handle structure
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Enables EEPROM programming, writes CONFIG_1 through CONFIG_7 from
+ *         drv10983_config.config array, then disables programming.
+ */
 DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
 
 #endif
 
 #if PWM_ENABLE
+
+/**
+ * @brief  Initializes the PWM output for DRV10983 motor speed control
+ * @param  htim: Pointer to TIM_HandleTypeDef structure
+ * @param  channel: Timer channel to use for PWM output
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Starts the timer PWM output and sets duty cycle to 0.
+ *         TIM must be initialized via MX_TIMx_Init() before calling this function.
+ */
+DRV10983_Status_t DRV_PWM_Init(TIM_HandleTypeDef *htim);
+
+/**
+ * @brief  Starts the PWM output for DRV10983 motor speed control
+ * @param  htim: Pointer to TIM_HandleTypeDef structure
+ * @param  channel: Timer channel to use for PWM output
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Starts the timer PWM output on the specified channel.
+ */
+DRV10983_Status_t DRV_PWM_Start(TIM_HandleTypeDef *htim);
+
+/**
+ * @brief  Controls the motor speed via PWM duty cycle on DRV10983
+ * @param  htim: Pointer to TIM_HandleTypeDef structure
+ * @param  channel: Timer channel to use for PWM output
+ * @param  speed: Target speed value to set as PWM duty cycle
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ */
+DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint16_t speed);
 
 #endif
 
