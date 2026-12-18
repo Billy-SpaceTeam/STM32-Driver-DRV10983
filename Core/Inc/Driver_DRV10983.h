@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "i2c.h"
 
 /*
  * Copyright 2026 Billy-SpaceTeam
@@ -35,15 +36,28 @@
 
 #define DRV10983_ADDR 0x52 // 7-bit address << 1 for write
 #define I2C_TIMEOUT 100
+#define EEPROM_CONFIG true //ne pas config a chaque fois
+#define EEPROM_TIMOUT 50
+
 static const uint16_t DRV_RESET = 0x00;
 static const uint16_t EEPROM_KEY = 0xC0DE;
 
-#define Freq_PWM 20000 // 0.1kHz to 100kHz
+/* Config driver */
 #define TEMP_WARNING_EN false // protection before limit
 
+#define SPREAD_SPECTRUM_MODULATION
+#define MOTOR_POLE_OPTION
+#define CLK_CYCLE_ADJUST
+#define RM_SHIFT
+#define RM_VALUE
+
+#define KT_SHIFT
+#define KT_VALUE
+#define COM_ADV_MODE
+
+#define I2C_ENABLE true
 #define PWM_ENABLE false
 #define ANALOG_ENABLE false
-#define I2C_ENABLE true
 
 /****** I2C Registers ******/
 /* READ ONLY */
@@ -200,7 +214,17 @@ typedef struct
     uint16_t ANALOG_LVL;
 } drv10983_data_t;
 
-extern drv10983_fault_t drv10983_fault;
+typedef struct
+{
+    uint8_t REGISTER_ADDRESS;
+    uint16_t REGISTER_VALUE;
+} drv10983_register_t;
+
+typedef struct
+{
+    uint16_t config[7];
+} drv10983_Config_t;
+
 
 typedef enum {
     DRV10983_OK       = 0x00U,
@@ -209,16 +233,12 @@ typedef enum {
     DRV10983_TIMEOUT  = 0x03U
 } DRV10983_Status_t;
 
-extern drv10983_data_t drv10983_dev;
+extern drv10983_Config_t drv10983_config;
+extern drv10983_fault_t drv10983_fault;
+extern drv10983_register_t drv10983_register;
+extern drv10983_data_t drv10983_data;
 
-/**
- * @brief  Sets the PWM duty cycle for motor speed control
- * @param  duty_percent: Duty cycle percentage (0-100)
- * @retval None
- * @note   Uses TIM2_CH1 (PA15) for PWM output. Clamps duty_percent to 100 max.
- *         Minimum duty cycle depends on PWM frequency to exit sleep mode.
- */
-void PWM_Set_DutyCycle(uint8_t duty_percent);
+#if I2C_ENABLE
 
 /**
  * @brief  Initializes the DRV10983 motor driver
@@ -228,7 +248,9 @@ void PWM_Set_DutyCycle(uint8_t duty_percent);
  *         PWM: Starts TIM2_CH1 PWM output.
  *         I2C: Reads DEVICE_ID register (0x08) to verify communication.
  */
-DRV10983_Status_t DRV_Init();
+DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx);
+
+DRV10983_Status_t DRV_Read_All(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the motor speed from DRV10983 via I2C
@@ -236,7 +258,7 @@ DRV10983_Status_t DRV_Init();
  * @note   Reads MOTOR_SPEED register (0x01). Result stored in drv10983.SPEED.
  *         Speed value is in RPM or internal ticks depending on configuration.
  */
-DRV10983_Status_t DRV_Read_SPEED(void);
+DRV10983_Status_t DRV_Read_SPEED(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the motor electrical period from DRV10983 via I2C
@@ -244,7 +266,7 @@ DRV10983_Status_t DRV_Read_SPEED(void);
  * @note   Reads MOTOR_PERIOD register (0x02). Result stored in drv10983.PERIOD.
  *         Period value is multiplied by 10 (microseconds * 10).
  */
-DRV10983_Status_t DRV_Read_PERIOD(void);
+DRV10983_Status_t DRV_Read_PERIOD(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Sets the motor speed command via I2C
@@ -253,13 +275,7 @@ DRV10983_Status_t DRV_Read_PERIOD(void);
  * @note   Writes to SPEED_CTRL register (0x30). Requires OVER_RIDE_SPEED bit
  *         to be set in EEPROM for I2C speed control to take effect.
  */
-DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed);
-
-#if PWM_ENABLE
-
-#endif
-
-#if I2C_ENABLE
+DRV10983_Status_t DRV_CTRL_SPEED(I2C_HandleTypeDef *I2Cx, uint16_t speed);
 
 /**
  * @brief  Reads the fault register from DRV10983 via I2C
@@ -268,7 +284,7 @@ DRV10983_Status_t DRV_CTRL_SPEED(uint16_t speed);
  *         Check specific faults using masks (OVER_TEMP, TEMP_WARNING, VCC_OV, etc.).
  *         Example: if (faults & OVER_TEMP) { ... }
  */
-uint16_t DRV_I2C_FAULT(void);
+uint16_t DRV_I2C_FAULT(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the motor torque constant (Kt) from DRV10983 via I2C
@@ -276,7 +292,7 @@ uint16_t DRV_I2C_FAULT(void);
  * @note   Reads MOTOR_KIT register (0x03). Result stored in drv10983_dev.KT.
  *         Kt value is in internal units (mV/(rad/s) or similar).
  */
-DRV10983_Status_t DRV_Read_Kt(void);
+DRV10983_Status_t DRV_Read_Kt(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the motor current from DRV10983 via I2C
@@ -284,7 +300,7 @@ DRV10983_Status_t DRV_Read_Kt(void);
  * @note   Reads MOTO_CURRENT register (0x04). Result stored in drv10983_dev.CURRENT.
  *         Current value is in internal units (mA or similar).
  */
-DRV10983_Status_t DRV_Read_Current(void);
+DRV10983_Status_t DRV_Read_Current(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the IPD position and supply voltage from DRV10983 via I2C
@@ -292,7 +308,7 @@ DRV10983_Status_t DRV_Read_Current(void);
  * @note   Reads IPD_POS register (0x05). Result stored in drv10983_dev.IPD_POSITION
  *         and drv10983_dev.SUPPLY_VOLTAGE. IPD = Initial Position Detection.
  */
-DRV10983_Status_t DRV_Read_IPD(void);
+DRV10983_Status_t DRV_Read_IPD(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the commanded speed from DRV10983 via I2C
@@ -300,7 +316,7 @@ DRV10983_Status_t DRV_Read_IPD(void);
  * @note   Reads ANALOG_IN_LVL register (0x07). Result stored in drv10983_dev.CMD_SPEED
  *         and drv10983_dev.CMD_SPEED_BUFFER. This register contains the speed command buffer value.
  */
-DRV10983_Status_t DRV_Read_Cmd_Speed(void);
+DRV10983_Status_t DRV_Read_Cmd_Speed(I2C_HandleTypeDef *I2Cx);
 
 /**
  * @brief  Reads the analog input level from DRV10983 via I2C
@@ -308,10 +324,29 @@ DRV10983_Status_t DRV_Read_Cmd_Speed(void);
  * @note   Reads ANALOG_IN_LVL register (0x07). Result stored in drv10983_dev.ANALOG_LVL.
  *         This is an alias for DRV_Read_Cmd_Speed() - reads the same register.
  */
-DRV10983_Status_t DRV_Read_Analog_Lvl(void);
+DRV10983_Status_t DRV_Read_Analog_Lvl(I2C_HandleTypeDef *I2Cx);
 
-bool DRV_Enable_EEPROM_Programming();
+bool DRV_Enable_EEPROM_Programming(I2C_HandleTypeDef *I2Cx);
+
+bool DRV_Disable_EEPROM_Programming(I2C_HandleTypeDef *I2Cx);
+
+DRV10983_Status_t DRV_EEPROM_Individual_Read(I2C_HandleTypeDef *I2Cx, uint8_t address);
+
+DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t address, uint16_t value);
+
+DRV10983_Status_t DRV_EEPROM_Mass_Read(I2C_HandleTypeDef *I2Cx);
+
+DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
 
 #endif
+
+#if PWM_ENABLE
+
+#endif
+
+#if ANALOG_ENABLE
+
+#endif
+
 
 #endif /* DRIVER_DRV10983_H */
