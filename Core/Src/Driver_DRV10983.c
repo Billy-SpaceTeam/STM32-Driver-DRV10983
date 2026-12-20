@@ -72,14 +72,6 @@ drv10983_fault_t drv10983_fault;
 
 #if I2C_ENABLE
 
-/**
- * @brief  Initializes the DRV10983 motor driver
- * @param  I2Cx: Pointer to I2C handle structure
- * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
- * @note   Performs both PWM and I2C initialization based on compile-time flags.
- *         PWM: Starts TIM2_CH1 PWM output.
- *         I2C: Reads DEVICE_ID register (0x08) to verify communication.
- */
 DRV10983_Status_t DRV_Init(I2C_HandleTypeDef *I2Cx)
 {
     uint8_t check[2];
@@ -127,13 +119,22 @@ uint16_t DRV_I2C_FAULT(I2C_HandleTypeDef *I2Cx)
 
 DRV10983_Status_t DRV_Read_All(I2C_HandleTypeDef *I2Cx)
 {
-    DRV_Read_SPEED(I2Cx);
-    DRV_Read_PERIOD(I2Cx);
-    DRV_Read_Kt(I2Cx);
-    DRV_Read_Current(I2Cx);
-    DRV_Read_IPD(I2Cx);
-    DRV_Read_Cmd_Speed(I2Cx);
-    DRV_Read_Analog_Lvl(I2Cx);
+    DRV10983_Status_t status;
+
+    status = DRV_Read_SPEED(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_PERIOD(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_Kt(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_Current(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_IPD(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_Cmd_Speed(I2Cx);
+    if (status != DRV10983_OK) return status;
+    status = DRV_Read_Analog_Lvl(I2Cx);
+    return status;
 }
 
 DRV10983_Status_t DRV_Read_SPEED(I2C_HandleTypeDef *I2Cx)
@@ -391,7 +392,7 @@ DRV10983_Status_t DRV_EEPROM_Individual_Read(I2C_HandleTypeDef *I2Cx, uint8_t ad
         );
 
         // active individual access + eeprom read (EE_ACC_MODE = 01 sur EEPROM_PROG_5 bits 1:0)
-        value[0] = (value[0] & ~EE_ACC_MODE) | 0x01;
+        value[0] = ~EE_WRN_EN | EEPROM_ACC_IND_EN;
 
         status = HAL_I2C_Mem_Write(
         I2Cx,
@@ -442,7 +443,7 @@ DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t a
         I2C_TIMEOUT
         );
 
-        key[0] = EE_WRN_EN | (key[0] & ~EE_ACC_MODE) | 0x01;
+        key[0] = EE_WRN_EN | EEPROM_ACC_IND_EN;
 
         status = HAL_I2C_Mem_Write(
         I2Cx,
@@ -483,13 +484,13 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
 
     if (DRV_Enable_EEPROM_Programming(I2Cx))
     {
-        //drv10983_config.config[0] =
-        //drv10983_config.config[1] =
-        //drv10983_config.config[2] =
-        //drv10983_config.config[3] =
-        //drv10983_config.config[4] =
-        //drv10983_config.config[5] =
-        //drv10983_config.config[6] =
+        drv10983_config.config[0] = (SSM_CONFIG << 14) | (FGOL_SEL << 12) | (FG_CYCLE << 8) | (CLK_CYCLE_ADJUST << 7) | (RM_SHIFT << 4) | (RM_VALUE << 0);
+        drv10983_config.config[1] = (KT_SHIFT << 12) | (KT_VALUE << 8) | (COMM_ADV_MODE << 7) | (TCTRL_ADV_SHIFT << 4) | (TCRL_ADV_VALUE << 0);
+        drv10983_config.config[2] = (ISD_THR << 14) | (BRK_CUR_THR_SEL << 13) | (BEMF_HYS << 12) | (ISDEN << 11) | (RVS_DR_EN << 10) | (RVS_DR_THR << 8) | (OPL_CURR << 6) | (OPL_CURR_RT << 3) | (BRK_DONE_THR << 0);
+        drv10983_config.config[3] = (ACCEL_RANGE_SEL << 14) | (ST_ACCEL2 << 11) | (ST_ACCEL << 8) | (OP2_CIS_THR << 3) | (ALIGN_TIME << 0);
+        drv10983_config.config[4] = (OT_WARNING_LIMIT << 14) | (LOCK_EN5 << 13) | (LOCK_EN4 << 12) | (LOCK_EN3 << 11) | (LOCK_EN2 << 10) | (LOCK_EN1 << 9) | (LOCK_EN0 << 8) | (SWI_LIMIT_THR << 4) | (HWI_LIMIT_THR << 1) | (IPDAS_HWI_LIMIT << 0);
+        drv10983_config.config[5] = (SPD_CTRL_MD << 15) | (PWM_FREQ << 14) | (KT_LCK_THR << 12) | (AVS_IND_EN << 11) | (AVS_M_EN << 10) | (AVS_MMD << 9) | (IPD_RIS_MD << 8) | (CLOOP_DIS << 7) | (CIS_LP_ACCEL << 4) | (DUTY_CYCLE_LIMIT << 2) | (SLEW_RATE << 0);
+        drv10983_config.config[6] = (IPD_ADVC_AG << 14) | (IPD_CURR_THR << 10) | (IPD_CLK << 8) | (CTRL_COEF << 5) | (DEAD_TIME << 0);
 
         uint8_t value[2] = {0};
         DRV10983_Status_t status;
@@ -507,13 +508,13 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
                 2,
                 I2C_TIMEOUT
                 );
-            if (status != HAL_OK)
+            if (status != DRV10983_OK)
             {
                 return status;
             }
         }
 
-        key[0] = 1 << 2 | 1 << 1;
+        key[0] = EE_WRN_EN | EEPROM_MASS_EN;
         key[1] = 0;
 
         status = HAL_I2C_Mem_Write(
@@ -528,12 +529,15 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
 
         DRV_Disable_EEPROM_Programming(I2Cx);
 
+        return status;
     }
     else
     {
         return DRV10983_ERROR;
     }
 }
+
+
 
 #if PWM_ENABLE
 

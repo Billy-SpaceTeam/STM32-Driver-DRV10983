@@ -45,19 +45,74 @@ static const uint16_t EEPROM_KEY = 0xC0DE;
 /* Config driver */
 #define TEMP_WARNING_EN false // protection before limit
 
-#define SPREAD_SPECTRUM_MODULATION
-#define MOTOR_POLE_OPTION
-#define CLK_CYCLE_ADJUST
-#define RM_SHIFT
-#define RM_VALUE
-
-#define KT_SHIFT
-#define KT_VALUE
-#define COM_ADV_MODE
-
 #define I2C_ENABLE true
-#define PWM_ENABLE true
+#define PWM_ENABLE false
 #define ANALOG_ENABLE false
+
+/*CONFIG 1*/
+#define SSM_CONFIG 00
+#define FGOL_SEL 00
+#define FG_CYCLE 000
+#define CLK_CYCLE_ADJUST 0
+#define RM_SHIFT 000
+#define RM_VALUE 0000
+
+/*CONFIG 2*/
+#define KT_SHIFT 000
+#define KT_VALUE 0000
+#define COMM_ADV_MODE 0
+#define TCTRL_ADV_SHIFT 0
+#define TCRL_ADV_VALUE 0000
+
+/*CONFIG 3*/
+#define ISD_THR 00
+#define BRK_CUR_THR_SEL 0
+#define BEMF_HYS 0
+#define ISDEN 0
+#define RVS_DR_EN 0
+#define RVS_DR_THR 00
+#define OPL_CURR 00
+#define OPL_CURR_RT 000
+#define BRK_DONE_THR 000
+
+/*CONFIG 4*/
+#define ACCEL_RANGE_SEL 0
+#define ST_ACCEL2 000
+#define ST_ACCEL 000
+#define OP2_CIS_THR 0
+#define ALIGN_TIME 0
+
+/*CONFIG 5*/
+#define OT_WARNING_LIMIT 0
+#define LOCK_EN5 0
+#define LOCK_EN4 0
+#define LOCK_EN3 0
+#define LOCK_EN2 0
+#define LOCK_EN1 0
+#define LOCK_EN0 0
+#define SWI_LIMIT_THR 0
+#define HWI_LIMIT_THR 0
+#define IPDAS_HWI_LIMIT 0
+
+/*CONFIG 6*/
+#define SPD_CTRL_MD 0
+#define PWM_FREQ 0
+#define KT_LCK_THR 0
+#define AVS_IND_EN 0
+#define AVS_M_EN 0
+#define AVS_MMD 0
+#define IPD_RIS_MD 0
+#define CLOOP_DIS 0
+#define CIS_LP_ACCEL 0
+#define DUTY_CYCLE_LIMIT 0
+#define SLEW_RATE 0
+
+/*CONFIG 7*/
+#define IPD_ADVC_AG 0
+#define IPD_CURR_THR 0
+#define IPD_CLK 0
+#define CTRL_COEF 0
+#define DEAD_TIME 0
 
 /****** I2C Registers ******/
 /* READ ONLY */
@@ -102,85 +157,12 @@ static const uint16_t EEPROM_KEY = 0xC0DE;
 #define VCC_UVLO (1 << 8)
 #define V3P3_UVLO (1 << 7)
 
-/* BIT CONTROL SPEED */
-#define OVER_RIDE_SPEED (1 << 15) // =1: User can write the speed command with I2C
-
-/* BIT EEPROM PROG 2 */
 #define EE_READY_STATUS (1 << 0)
-
-/* BIT EEPROM PROG 5 */
-#define SHADOW_REG_EN (1 << 12)
-#define EE_REFRESH (1 << 8)
 #define EE_WRN_EN (1 << 2)
-#define EE_ACC_MODE ((1 << 1) | (1 << 0)) // 1:0
 
-/* BIT EECTRL */
-#define MTR_DIS (1 << 15)
-
-/* BIT CONFIG 1 */
-#define SSM_CONFIG ((1 << 15) | (1 << 14)) // 15:14
-#define FGOL_SEL ((1 << 13) | (1 << 12)) // 13:12
-#define FG_CYCLE ((1 << 11) | (1 << 10) | (1 << 9) | (1 << 8)) // 11:8
-#define CLK_CYCLE_ADJUST (1 << 7)
-#define RM_SHIFT ((1 << 6) | (1 << 5) | (1 << 4)) // 6:4
-#define RM_VALUE ((1 << 3) | (1 << 2) | (1 << 1) | (1 << 0)) // 3:0
-
-/* BIT CONFIG 2 */
-#define KT_SHIFT ((1 << 14) | (1 << 13) | (1 << 12)) // 14:12
-#define KT_VALUE ((1 << 11) | (1 << 10) | (1 << 9) | (1 << 8)) // 11:8
-#define COMM_ADV_MODE (1 << 7)
-#define T_CTRL_ADV_SHIFT ((1 << 6) | (1 << 5) | (1 << 4)) // 6:4
-#define T_CTRL_ADV_VALUE ((1 << 3) | (1 << 2) | (1 << 1) | (1 << 0)) // 3:0
-
-/* BIT CONFIG 3 */
-#define ISD_THR ((1 << 15) | (1 << 14)) // 15:14
-#define BRK_CUR_THR_SEL (1 << 13)
-#define BEMF_HYS (1 << 12)
-#define ISD_EN (1 << 11)
-#define RVS_DR_EN (1 << 10)
-#define RVS_DR_THR ((1 << 9) | (1 << 8)) // 9:8
-#define OPEN_L_CURR ((1 << 7) | (1 << 6)) // 7:6
-#define OP_L_CURR_RT ((1 << 5) | (1 << 4) | (1 << 3)) // 5:3
-#define BRK_DONE_THR ((1 << 2) | (1 << 1) | (1 << 0)) // 2:0
-
-/* BIT CONFIG 4 */
-#define ACCEL_RANGE_SEL (1 << 14) // 0: Fast, 1: Slow
-#define ST_ACCEL_2 ((1 << 13) | (1 << 12) | (1 << 11)) // 13:11
-#define ST_ACCEL_1 ((1 << 10) | (1 << 9) | (1 << 8)) // 10:8
-#define OP_2_CIS_THR ((1 << 7) | (1 << 6) | (1 << 5) | (1 << 4) | (1 << 3)) // 7:3
-#define ALIGN_TIME ((1 << 2) | (1 << 1) | (1 << 0)) // 2:0 // align time, 000: 5.3s, 111 = 0.04s
-
-/* BIT CONFIG 5 */
-#define OT_WARNING_LIMIT ((1 << 15) | (1 << 14)) // 15:14
-#define LOCK_EN_5 (1 << 13)
-#define LOCK_EN_4 (1 << 12)
-#define LOCK_EN_3 (1 << 11)
-#define LOCK_EN_2 (1 << 10)
-#define LOCK_EN_1 (1 << 9)
-#define LOCK_EN_0 (1 << 8)
-#define SWI_LIMIT_THR ((1 << 7) | (1 << 6) | (1 << 5) | (1 << 4)) // 7:4
-#define HWI_LIMIT_THR ((1 << 3) | (1 << 2) | (1 << 1)) // 3:1
-#define IPD_HWI_LIMIT (1 << 0) // 0: Range1, 1: Range 2 of current limit for lock detect
-
-/* BIT CONFIG 6 */
-#define SPD_CTRL_MD (1 << 15) // 0: Analog, 1: PWM
-#define PWM_FREQ (1 << 14) // 0: 25k, 1: 50k
-#define KT_LCK_THR ((1 << 13) | (1 << 12)) // 13:12
-#define AVS_IND_EN (1 << 11) // enable inductive AVS
-#define AVS_M_EN (1 << 10) // enable mechanical AVS
-#define AVS_M_MD (1 << 9) // 0: AVS to Vcc, 1: AVS to 24V
-#define IPD_RIS_MD (1 << 8)
-#define C_LOOP_DIS (1 << 7)
-#define CIS_LP_ACCEL ((1 << 6) | (1 << 5) | (1 << 4)) // 6:4
-#define DUTY_CYCLE_LIMIT ((1 << 3) | (1 << 2)) // 3:2
-#define SLEW_RATE ((1 << 1) | (1 << 0)) // 1:0
-
-/* BIT CONFIG 7 */
-#define IPD_ADVC_AG ((1 << 15) | (1 << 14)) // 15:14
-#define IPD_CURR_THR ((1 << 13) | (1 << 12) | (1 << 11) | (1 << 10)) // 13:10
-#define IPD_CLK ((1 << 9) | (1 << 8)) // 9:8
-#define CTRL_COEF ((1 << 6) | (1 << 5)) // 6:5
-#define DEAD_TIME ((1 << 4) | (1 << 3) | (1 << 2) | (1 << 1) | (1 << 0)) // 4:0
+#define EEPROM_ACC_DIS 00
+#define EEPROM_ACC_IND_EN 01
+#define EEPROM_MASS_EN 10
 
 typedef union
 {
@@ -374,21 +356,14 @@ DRV10983_Status_t DRV_EEPROM_Individual_Read(I2C_HandleTypeDef *I2Cx, uint8_t ad
 DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t address, uint16_t value);
 
 /**
- * @brief  Reads all EEPROM configuration registers (CONFIG_1 to CONFIG_7) from DRV10983
- * @param  I2Cx: Pointer to I2C handle structure
- * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
- * @note   Enables EEPROM programming, reads CONFIG_1 through CONFIG_7 sequentially,
- *         then disables programming.
- */
-DRV10983_Status_t DRV_EEPROM_Mass_Read(I2C_HandleTypeDef *I2Cx);
-
-/**
  * @brief  Writes all EEPROM configuration registers (CONFIG_1 to CONFIG_7) to DRV10983
  * @param  I2Cx: Pointer to I2C handle structure
  * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
  * @note   Enables EEPROM programming, writes CONFIG_1 through CONFIG_7 from
  *         drv10983_config.config array, then disables programming.
  */
+DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
+
 DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
 
 #endif
@@ -403,7 +378,7 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
  * @note   Starts the timer PWM output and sets duty cycle to 0.
  *         TIM must be initialized via MX_TIMx_Init() before calling this function.
  */
-DRV10983_Status_t DRV_PWM_Init(TIM_HandleTypeDef *htim);
+DRV10983_Status_t DRV_PWM_Init(TIM_HandleTypeDef *htim, uint32_t channel);
 
 /**
  * @brief  Starts the PWM output for DRV10983 motor speed control
@@ -412,7 +387,7 @@ DRV10983_Status_t DRV_PWM_Init(TIM_HandleTypeDef *htim);
  * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
  * @note   Starts the timer PWM output on the specified channel.
  */
-DRV10983_Status_t DRV_PWM_Start(TIM_HandleTypeDef *htim);
+DRV10983_Status_t DRV_PWM_Start(TIM_HandleTypeDef *htim, uint32_t channel);
 
 /**
  * @brief  Controls the motor speed via PWM duty cycle on DRV10983
@@ -421,7 +396,7 @@ DRV10983_Status_t DRV_PWM_Start(TIM_HandleTypeDef *htim);
  * @param  speed: Target speed value to set as PWM duty cycle
  * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
  */
-DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint16_t speed);
+DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint32_t channel, uint16_t speed);
 
 #endif
 
