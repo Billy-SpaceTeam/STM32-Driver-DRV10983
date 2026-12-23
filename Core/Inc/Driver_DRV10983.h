@@ -409,10 +409,32 @@ DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint32_t channel, u
 
 #if ANALOG_ENABLE
 
+/**
+ * @brief  Initializes the DAC output for DRV10983 analog speed control
+ * @param  hdac: Pointer to DAC_HandleTypeDef structure
+ * @param  Channel: DAC channel to use for analog output
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Initializes the DAC peripheral and starts output on the specified channel.
+ */
 DRV10983_Status_t DRV_DAC_Init(DAC_HandleTypeDef * hdac, uint32_t Channel);
 
+/**
+ * @brief  Stops the DAC output for DRV10983 analog speed control
+ * @param  hdac: Pointer to DAC_HandleTypeDef structure
+ * @param  Channel: DAC channel to stop
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Stops DAC DMA output on the specified channel.
+ */
 DRV10983_Status_t DRV_DAC_Stop(DAC_HandleTypeDef * hdac, uint32_t Channel);
 
+/**
+ * @brief  Sets the motor speed via DAC output on DRV10983
+ * @param  hdac: Pointer to DAC_HandleTypeDef structure
+ * @param  Channel: DAC channel to use for analog output
+ * @param  speed: Target speed value to set as DAC output
+ * @retval DRV10983_Status_t: DRV10983_OK on success, error code on failure
+ * @note   Sets the DAC value using the configured alignment (ALIGNEMENT).
+ */
 DRV10983_Status_t DRV_DAC_SetSpeed(DAC_HandleTypeDef * hdac, uint32_t Channel, uint32_t speed);
 
 #endif

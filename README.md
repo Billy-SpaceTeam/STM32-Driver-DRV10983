@@ -484,6 +484,60 @@ DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint32_t channel, u
 
 ---
 
+## 📈 API - DAC (Analog)
+
+Nécessite `#define ANALOG_ENABLE true`. Les fonctions prennent un handle DAC et un canal HAL (`uint32_t`, ex: `DAC_CHANNEL_1`).
+
+### `DRV_DAC_Init` — Initialisation DAC
+
+```c
+DRV10983_Status_t DRV_DAC_Init(DAC_HandleTypeDef *hdac, uint32_t Channel);
+```
+
+**Description** : Initialise le DAC et démarre la sortie sur le canal spécifié pour le contrôle analogique de la vitesse.
+
+| Paramètre | Type | Description |
+|-----------|------|-------------|
+| `hdac` | `DAC_HandleTypeDef*` | Pointeur handle DAC (ex: `&hdac1`) |
+| `Channel` | `uint32_t` | Canal DAC (ex: `DAC_CHANNEL_1`) |
+
+**Retour** : `DRV10983_OK` ou code d'erreur.
+
+---
+
+### `DRV_DAC_Stop` — Arrêt DAC
+
+```c
+DRV10983_Status_t DRV_DAC_Stop(DAC_HandleTypeDef *hdac, uint32_t Channel);
+```
+
+**Description** : Arrête la sortie DAC DMA sur le canal spécifié.
+
+| Paramètre | Type | Description |
+|-----------|------|-------------|
+| `hdac` | `DAC_HandleTypeDef*` | Pointeur handle DAC |
+| `Channel` | `uint32_t` | Canal DAC |
+
+**Retour** : `DRV10983_OK` ou code d'erreur.
+
+---
+
+### `DRV_DAC_SetSpeed` — Contrôle de la vitesse par DAC
+
+```c
+DRV10983_Status_t DRV_DAC_SetSpeed(DAC_HandleTypeDef *hdac, uint32_t Channel, uint32_t speed);
+```
+
+**Description** : Définit la valeur de sortie DAC (selon `ALIGNEMENT`) pour contrôler la vitesse moteur par entrée analogique.
+
+| Paramètre | Type | Description |
+|-----------|------|-------------|
+| `hdac` | `DAC_HandleTypeDef*` | Pointeur handle DAC |
+| `Channel` | `uint32_t` | Canal DAC |
+| `speed` | `uint32_t` | Valeur cible de vitesse (DAC) |
+
+**Retour** : `DRV10983_OK` ou code d'erreur.
+
 ## 📊 Structures de données
 
 Définies dans `Driver_DRV10983.h`, instanciées dans `Driver_DRV10983.c`.
