@@ -42,6 +42,7 @@
 static const uint16_t DRV_RESET = 0x00;
 static const uint16_t EEPROM_KEY = 0xC0DE;
 
+/****** I2C Config ******/
 /* Config driver */
 #define TEMP_WARNING_EN false // protection before limit
 
@@ -113,6 +114,10 @@ static const uint16_t EEPROM_KEY = 0xC0DE;
 #define IPD_CLK 0
 #define CTRL_COEF 0
 #define DEAD_TIME 0
+
+
+/****** DAC Config ******/
+#define ALIGNEMENT DAC_ALIGN_12B_L //DAC_ALIGN_8B_R, DAC_ALIGN_12B_L, DAC_ALIGN_12B_R
 
 /****** I2C Registers ******/
 /* READ ONLY */
@@ -364,7 +369,9 @@ DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t a
  */
 DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
 
-DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx);
+DRV10983_Status_t DRV_EEPROM_MassProgramming(I2C_HandleTypeDef *I2Cx);
+
+DRV10983_Status_t DRV_EEPROM_MassInit(I2C_HandleTypeDef *I2Cx);
 
 #endif
 
@@ -401,6 +408,12 @@ DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint32_t channel, u
 #endif
 
 #if ANALOG_ENABLE
+
+DRV10983_Status_t DRV_DAC_Init(DAC_HandleTypeDef * hdac, uint32_t Channel);
+
+DRV10983_Status_t DRV_DAC_Stop(DAC_HandleTypeDef * hdac, uint32_t Channel);
+
+DRV10983_Status_t DRV_DAC_SetSpeed(DAC_HandleTypeDef * hdac, uint32_t Channel, uint32_t speed);
 
 #endif
 

@@ -480,6 +480,48 @@ DRV10983_Status_t DRV_EEPROM_Individual_Write(I2C_HandleTypeDef *I2Cx, uint8_t a
 
 DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
 {
+    uint8_t value[2] = {0};
+    DRV10983_Status_t status;
+
+    for (uint8_t i = 0; i < 7; i++)
+    {
+        value[1] = (uint8_t)(value[i] >> 8);
+        value[0] = (uint8_t)(value[i] & 0xFF);
+        status = HAL_I2C_Mem_Write(
+            I2Cx,
+            (DRV10983_ADDR << 1),
+            CONFIG_1 + i,
+            I2C_MEMADD_SIZE_8BIT,
+            value,
+            2,
+            I2C_TIMEOUT
+            );
+        if (status != DRV10983_OK)
+        {
+            return status;
+        }
+    }
+
+    value[0] = EE_WRN_EN | EEPROM_MASS_EN;
+    value[1] = 0;
+
+    status = HAL_I2C_Mem_Write(
+    I2Cx,
+    (DRV10983_ADDR << 1),
+    EEPROM_PROG_5,
+    I2C_MEMADD_SIZE_8BIT,
+    key,
+    2,
+    I2C_TIMEOUT
+    );
+
+    DRV_Disable_EEPROM_Programming(I2Cx);
+
+    return status;
+}
+
+DRV10983_Status_t DRV_EEPROM_MassProgramming(I2C_HandleTypeDef *I2Cx)
+{
     uint8_t key[2]={0};
 
     if (DRV_Enable_EEPROM_Programming(I2Cx))
@@ -535,9 +577,15 @@ DRV10983_Status_t DRV_EEPROM_Mass_Write(I2C_HandleTypeDef *I2Cx)
     {
         return DRV10983_ERROR;
     }
+
 }
 
+DRV10983_Status_t DRV_EEPROM_MassInit(I2C_HandleTypeDef *I2Cx)
+{
 
+}
+
+#endif
 
 #if PWM_ENABLE
 
@@ -563,6 +611,35 @@ DRV10983_Status_t DRV_PWM_CtrlSpeed(TIM_HandleTypeDef *htim, uint16_t speed)
 
 #if ANALOG_ENABLE
 
-#endif
+DRV10983_Status_t DRV_DAC_Init(DAC_HandleTypeDef * hdac, uint32_t Channel)
+{
+    if (HAL_DAC_Init(*hdac) != HAL_OK)
+    {
+        return DRV10983_ERROR;
+    }
+    if (HAL_DAC_MspInit (*hdac) != HAL_OK)
+    {
+        return DRV10983_ERROR;
+    }
+    HAL_StatusTypeDef status = HAL_DAC_Start (*hdac, Channel);
+    return status;
+}
+
+DRV10983_Status_t DRV_DAC_Stop(DAC_HandleTypeDef * hdac, uint32_t Channel)
+{
+    HAL_StatusTypeDef status = HAL_DAC_Stop_DMA(*hdac, Channel);
+    return status;
+}
+
+DRV10983_Status_t DRV_DAC_SetSpeed(DAC_HandleTypeDef * hdac, uint32_t Channel, uint32_t speed)
+{
+    HAL_StatusTypeDef status = HAL_DAC_SetValue (*hdac,
+                                                Channel,
+                                                ALIGNEMENT,
+                                                speed
+                                                );
+    return status;
+}
 
 #endif
+
